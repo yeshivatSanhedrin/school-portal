@@ -165,7 +165,7 @@
     </div>
   </div>
 
-  <iframe id="portalFrame" src="https://script.google.com/macros/s/AKfycbxpLjvLu5I3MfrN7sAZk0U9uK73L9iNrM12Xv_AIo-d-C-JUap4E7gRolL4eOSrTADy/exec" allow="camera; microphone; clipboard-read; clipboard-write" onload="document.getElementById('bootSplash').style.display='none'"></iframe>
+  <iframe id="portalFrame" src="https://script.google.com/macros/s/AKfycbxpLjvLu5I3MfrN7sAZk0U9uK73L9iNrM12Xv_AIo-d-C-JUap4E7gRolL4eOSrTADy/exec" allow="camera; microphone; clipboard-read; clipboard-write; focus-without-user-activation" onload="document.getElementById('bootSplash').style.display='none'; try { this.focus(); if (this.contentWindow) this.contentWindow.focus(); } catch(e) {}"></iframe>
 
   <div id="installBanner">
     <span>📲 התקן כאפליקציה במכשיר</span>
