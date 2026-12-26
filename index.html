@@ -189,22 +189,25 @@
       const isMobile = isIOS || isAndroid || window.innerWidth <= 768;
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-      // 1. טלפון שנפתח בדפדפן רגיל (לפני התקנה כאפליקציה) -> הנחיית התקנה מותאמת לדפדפן
+      // 1. בטלפון (שעדיין לא מותקן) -> מכין את באנר ההתקנה התחתון שיופיע בדף ההתחברות (ולא בזמן הטעינה)
       if (isMobile && !isStandalone) {
-        let browserGuide = '';
-        if (isIOS) {
-          browserGuide = '<strong>📲 התקנה באייפון / אייפד:</strong><br>לחץ על כפתור השיתוף <strong>⬆️</strong> בתחתית הדפדפן ובחר <strong>"הוסף למסך הבית"</strong>.';
-        } else if (/Firefox/i.test(ua)) {
-          browserGuide = '<strong>📲 התקנה ב-Firefox:</strong><br>לחץ על תפריט <strong>⋮</strong> (שלוש הנקודות) ובחר <strong>"התקן" (Install)</strong> כדי להוסיף אייקון למסך הבית.';
-        } else {
-          browserGuide = '<strong>📲 התקן כאפליקציה במכשיר:</strong><br>לחץ על הכפתור למטה (או בתפריט הדפדפן ➔ <strong>"התקן אפליקציה"</strong>) לגישה מיידית במסך מלא.';
+        const banner = document.getElementById('installBanner');
+        const installBtn = document.getElementById('installBtn');
+        const bannerLabel = banner ? banner.querySelector('span') : null;
+        if (banner && bannerLabel) {
+          banner.style.whiteSpace = 'normal';
+          banner.style.maxWidth = '92vw';
+          banner.style.textAlign = 'center';
+          if (isIOS) {
+            bannerLabel.innerHTML = '📲 להתקנה: לחץ על <strong>שתף ⬆️</strong> למטה ➔ <strong>"הוסף למסך הבית"</strong>';
+            if (installBtn) installBtn.style.display = 'none';
+            banner.style.display = 'flex';
+          } else if (/Firefox/i.test(ua)) {
+            bannerLabel.innerHTML = '📲 להתקנה: לחץ על <strong>תפריט ⋮</strong> ➔ <strong>"התקן"</strong>';
+            if (installBtn) installBtn.style.display = 'none';
+            banner.style.display = 'flex';
+          }
         }
-        box.innerHTML =
-          '<div class="splash-install-box">' +
-            browserGuide +
-            '<button type="button" id="directInstallBtn">📲 התקן כאפליקציה עכשיו</button>' +
-          '</div>';
-        return;
       }
 
       // 2. טיפים מותאמים לפלטפורמה (מחשב בלבד / טלפון בלבד / משותפים)
