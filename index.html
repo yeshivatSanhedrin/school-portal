@@ -166,12 +166,12 @@
     </div>
   </div>
 
-  <iframe id="portalFrame" src="https://script.google.com/macros/s/AKfycbxpLjvLu5I3MfrN7sAZk0U9uK73L9iNrM12Xv_AIo-d-C-JUap4E7gRolL4eOSrTADy/exec" allow="camera; microphone; clipboard-read; clipboard-write; focus-without-user-activation" onload="document.getElementById('bootSplash').style.display='none'; try { this.focus(); if (this.contentWindow) this.contentWindow.focus(); } catch(e) {}"></iframe>
+  <iframe id="portalFrame" src="https://script.google.com/macros/s/AKfycbxpLjvLu5I3MfrN7sAZk0U9uK73L9iNrM12Xv_AIo-d-C-JUap4E7gRolL4eOSrTADy/exec" allow="camera; microphone; clipboard-read; clipboard-write" onload="onPortalFrameLoaded()"></iframe>
 
   <div id="installBanner">
     <span>📲 התקן כאפליקציה במכשיר</span>
     <button id="installBtn">התקן עכשיו</button>
-    <button onclick="document.getElementById('installBanner').style.display='none'" style="background:none;border:none;color:#bdc3c7;cursor:pointer;font-size:16px;">✕</button>
+    <button onclick="dismissInstallBannerByUser()" style="background:none;border:none;color:#bdc3c7;cursor:pointer;font-size:16px;">✕</button>
   </div>
 
   <script>
@@ -189,8 +189,11 @@
       const isMobile = isIOS || isAndroid || window.innerWidth <= 768;
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-      // 1. בטלפון (שעדיין לא מותקן) -> מכין את באנר ההתקנה התחתון שיופיע בדף ההתחברות (ולא בזמן הטעינה)
-      if (isMobile && !isStandalone) {
+      const dismissCount = Number(localStorage.getItem('portal_install_dismiss_count') || 0);
+      const isPermanentlyDismissed = dismissCount >= 5;
+
+      // הכנת טקסט הבאנר לדפדפנים שאינם תומכים בכפתור התקנה ישיר (יוצג רק אחרי טעינת מסך ההתחברות)
+      if (isMobile && !isStandalone && !isPermanentlyDismissed) {
         const banner = document.getElementById('installBanner');
         const installBtn = document.getElementById('installBtn');
         const bannerLabel = banner ? banner.querySelector('span') : null;
@@ -201,11 +204,11 @@
           if (isIOS) {
             bannerLabel.innerHTML = '📲 להתקנה: לחץ על <strong>שתף ⬆️</strong> למטה ➔ <strong>"הוסף למסך הבית"</strong>';
             if (installBtn) installBtn.style.display = 'none';
-            banner.style.display = 'flex';
+            window.__PENDING_INSTALL_BANNER__ = true;
           } else if (/Firefox/i.test(ua)) {
             bannerLabel.innerHTML = '📲 להתקנה: לחץ על <strong>תפריט ⋮</strong> ➔ <strong>"התקן"</strong>';
             if (installBtn) installBtn.style.display = 'none';
-            banner.style.display = 'flex';
+            window.__PENDING_INSTALL_BANNER__ = true;
           }
         }
       }
@@ -308,14 +311,33 @@
     })();
 
     let deferredPrompt;
+    let portalLoginScreenReady = false;
+    let userStartedTyping = false;
+
+    function isInstallBannerMuted() {
+      try {
+        return Number(localStorage.getItem('portal_install_dismiss_count') || 0) >= 5;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    window.onPortalFrameLoaded = function() {
+      const splash = document.getElementById('bootSplash');
+      if (splash) splash.style.display = 'none';
+      portalLoginScreenReady = true;
+      if (window.__PENDING_INSTALL_BANNER__ && !userStartedTyping && !isInstallBannerMuted()) {
+        const banner = document.getElementById('installBanner');
+        if (banner) banner.style.display = 'flex';
+      }
+    };
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      const directBtn = document.getElementById('directInstallBtn');
-      if (directBtn) {
-        directBtn.style.display = 'block';
-        directBtn.onclick = triggerPwaInstall;
-      } else {
+      if (isInstallBannerMuted()) return;
+      window.__PENDING_INSTALL_BANNER__ = true;
+      if (portalLoginScreenReady && !userStartedTyping) {
         document.getElementById('installBanner').style.display = 'flex';
       }
     });
@@ -334,10 +356,20 @@
 
     // העלמת באנר ההתקנה מיד כשמתחילים אינטראקציה עם הפורטל או לאחר התחברות
     function hideInstallBannerImmediately() {
+      userStartedTyping = true;
+      window.__PENDING_INSTALL_BANNER__ = false;
       const b = document.getElementById('installBanner');
       if (b && b.style.display !== 'none') {
         b.style.display = 'none';
       }
+    }
+
+    function dismissInstallBannerByUser() {
+      try {
+        const cur = Number(localStorage.getItem('portal_install_dismiss_count') || 0);
+        localStorage.setItem('portal_install_dismiss_count', String(cur + 1));
+      } catch (e) {}
+      hideInstallBannerImmediately();
     }
     window.addEventListener('message', function(ev) {
       if (ev && (ev.data === 'PORTAL_HIDE_INSTALL' || (ev.data && ev.data.type === 'PORTAL_HIDE_INSTALL'))) {
