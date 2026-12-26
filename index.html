@@ -327,6 +327,19 @@
     }
 
     document.getElementById('installBtn').addEventListener('click', triggerPwaInstall);
+
+    // העלמת באנר ההתקנה מיד כשמתחילים אינטראקציה עם הפורטל או לאחר התחברות
+    function hideInstallBannerImmediately() {
+      const b = document.getElementById('installBanner');
+      if (b && b.style.display !== 'none') {
+        b.style.display = 'none';
+      }
+    }
+    window.addEventListener('message', function(ev) {
+      if (ev && (ev.data === 'PORTAL_HIDE_INSTALL' || (ev.data && ev.data.type === 'PORTAL_HIDE_INSTALL'))) {
+        hideInstallBannerImmediately();
+      }
+    });
   </script>
 </body>
 </html>
