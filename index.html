@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#2c3e50">
@@ -340,6 +341,21 @@
         hideInstallBannerImmediately();
       }
     });
+
+    // העברת הקלדה ראשונה מהמעטפת החיצונית אל הפורטל הפנימי
+    document.addEventListener('keydown', function(e) {
+      if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const frame = document.getElementById('portalFrame');
+        if (frame) {
+          try { frame.focus(); } catch (err) {}
+          try {
+            if (frame.contentWindow) {
+              frame.contentWindow.postMessage({ type: 'PORTAL_FORWARD_CHAR', char: e.key }, '*');
+            }
+          } catch (err) {}
+        }
+      }
+    }, true);
   </script>
 </body>
 </html>
