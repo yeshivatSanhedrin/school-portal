@@ -257,16 +257,50 @@
       ];
 
       const platformTips = (isMobile ? mobileTips : desktopTips).concat(sharedTips);
-      const showFact = Math.random() < 0.5;
-      const chosenText = showFact
-        ? didYouKnowFacts[Math.floor(Math.random() * didYouKnowFacts.length)]
-        : platformTips[Math.floor(Math.random() * platformTips.length)];
+      const allItems = platformTips.map(t => ({ isFact: false, text: t }))
+        .concat(didYouKnowFacts.map(f => ({ isFact: true, text: f })));
+
+      const STORAGE_KEY = 'portal_splash_msg_state_v1';
+      const REQUIRED_MS = 20000;
+      let state = null;
+      try {
+        state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      } catch (e) {}
+
+      if (!state || !state.text || (Number(state.elapsedMs) || 0) >= REQUIRED_MS) {
+        const prevText = state ? state.text : '';
+        const candidates = allItems.length > 1 ? allItems.filter(it => it.text !== prevText) : allItems;
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        state = { isFact: picked.isFact, text: picked.text, elapsedMs: 0 };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
 
       box.innerHTML =
-        '<div class="splash-tip-box' + (showFact ? ' is-fact' : '') + '">' +
-          '<div class="splash-tip-badge">' + (showFact ? '🤔 הידעת?' : '💡 טיפ שימושי') + '</div><br>' +
-          chosenText +
+        '<div class="splash-tip-box' + (state.isFact ? ' is-fact' : '') + '">' +
+          '<div class="splash-tip-badge">' + (state.isFact ? '🤔 הידעת?' : '💡 טיפ שימושי') + '</div><br>' +
+          state.text +
         '</div>';
+
+      // צבירת זמן הצגה בפועל כל עוד מסך הטעינה גלוי (על פני מספר פתיחות עד 20 שניות)
+      let lastTick = Date.now();
+      const splashEl = document.getElementById('bootSplash');
+      const accumTimer = setInterval(function() {
+        if (!splashEl || splashEl.style.display === 'none') {
+          clearInterval(accumTimer);
+          return;
+        }
+        if (document.hidden) {
+          lastTick = Date.now();
+          return;
+        }
+        const now = Date.now();
+        state.elapsedMs = (Number(state.elapsedMs) || 0) + (now - lastTick);
+        lastTick = now;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (state.elapsedMs >= REQUIRED_MS) {
+          clearInterval(accumTimer);
+        }
+      }, 500);
     })();
 
     let deferredPrompt;
