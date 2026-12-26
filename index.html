@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#2c3e50">
   <title>פורטל בית הספר</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-512.png">
   <style>
     html, body {
       margin: 0;
@@ -27,22 +27,95 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      padding: 24px;
+      text-align: center;
       background: #f4f7f6;
       color: #2c3e50;
-      font-weight: bold;
-      font-size: 18px;
       z-index: 1;
+      box-sizing: border-box;
+    }
+    .splash-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 24px 22px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.09);
+      border-top: 5px solid #2980b9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-sizing: border-box;
     }
     .spinner {
       width: 34px;
       height: 34px;
-      border: 4px solid #d5dbdb;
+      border: 4px solid #ecf0f1;
       border-top-color: #2980b9;
       border-radius: 50%;
       animation: spin 0.9s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    .splash-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    .splash-tip-box {
+      background: #ebf5fb;
+      border: 1px solid #aed6f1;
+      color: #1b4f72;
+      padding: 13px 15px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .splash-tip-box.is-fact {
+      background: #f4ecf7;
+      border-color: #d7bde2;
+      color: #4a235a;
+    }
+    .splash-tip-badge {
+      display: inline-block;
+      background: #2980b9;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 2px 10px;
+      border-radius: 12px;
+      margin-bottom: 6px;
+    }
+    .splash-tip-box.is-fact .splash-tip-badge {
+      background: #8e44ad;
+    }
+    .splash-install-box {
+      background: #fef9e7;
+      border: 1px solid #f7dc6f;
+      color: #7d6608;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #directInstallBtn {
+      display: none;
+      margin-top: 10px;
+      width: 100%;
+      padding: 11px 16px;
+      background: #27ae60;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15.5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
 
     iframe {
       position: fixed;
@@ -85,14 +158,17 @@
 <body>
 
   <div id="bootSplash">
-    <div class="spinner"></div>
-    <div>טוען את הפורטל...</div>
+    <div class="splash-card">
+      <div class="spinner"></div>
+      <div class="splash-title">טוען את הפורטל...</div>
+      <div id="splashDynamicContent" style="width:100%;"></div>
+    </div>
   </div>
 
-  <iframe id="portalFrame" src="https://script.google.com/macros/s/AKfycbxpLjvLu5I3MfrN7sAZk0U9uK73L9iNrM12Xv_AIo-d-C-JUap4E7gRolL4eOSrTADy/exec" allow="camera; microphone; clipboard-read; clipboard-write" onload="document.getElementById('bootSplash').style.display='none'"></iframe>
+  <iframe id="portalFrame" src="https://google.com" allow="camera; microphone; clipboard-read; clipboard-write" onload="document.getElementById('bootSplash').style.display='none'"></iframe>
 
   <div id="installBanner">
-    <span>📲 התקן כאפליקציה בטלפון</span>
+    <span>📲 התקן כאפליקציה במכשיר</span>
     <button id="installBtn">התקן עכשיו</button>
     <button onclick="document.getElementById('installBanner').style.display='none'" style="background:none;border:none;color:#bdc3c7;cursor:pointer;font-size:16px;">✕</button>
   </div>
@@ -102,20 +178,121 @@
       navigator.serviceWorker.register('sw.js');
     }
 
+    (function renderSplashGuidance() {
+      const box = document.getElementById('splashDynamicContent');
+      if (!box) return;
+
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isMobile = isIOS || isAndroid || window.innerWidth <= 768;
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      // 1. טלפון שנפתח בדפדפן רגיל (לפני התקנה כאפליקציה) -> הנחיית התקנה מותאמת לדפדפן
+      if (isMobile && !isStandalone) {
+        let browserGuide = '';
+        if (isIOS) {
+          browserGuide = '<strong>📲 התקנה באייפון / אייפד:</strong><br>לחץ על כפתור השיתוף <strong>⬆️</strong> בתחתית הדפדפן ובחר <strong>"הוסף למסך הבית"</strong>.';
+        } else if (/Firefox/i.test(ua)) {
+          browserGuide = '<strong>📲 התקנה ב-Firefox:</strong><br>לחץ על תפריט <strong>⋮</strong> (שלוש הנקודות) ובחר <strong>"התקן" (Install)</strong> כדי להוסיף אייקון למסך הבית.';
+        } else {
+          browserGuide = '<strong>📲 התקן כאפליקציה במכשיר:</strong><br>לחץ על הכפתור למטה (או בתפריט הדפדפן ➔ <strong>"התקן אפליקציה"</strong>) לגישה מיידית במסך מלא.';
+        }
+        box.innerHTML =
+          '<div class="splash-install-box">' +
+            browserGuide +
+            '<button type="button" id="directInstallBtn">📲 התקן כאפליקציה עכשיו</button>' +
+          '</div>';
+        return;
+      }
+
+      // 2. טיפים מותאמים לפלטפורמה (מחשב בלבד / טלפון בלבד / משותפים)
+      const desktopTips = [
+        'לחיצה כפולה על שם המקצוע בתפריט פותחת ישירות את תיקיית המקצוע בדרייב.',
+        'לחיצה על Alt + 0 (או על אייקון החיצים מימין) פותחת את שמות הכפתורים במלואם ונשמרת במחשב.',
+        'לחיצה על מקש ? במקלדת (או בפינה הימנית התחתונה) מציגה את הקיצורים של המסך הפעיל.',
+        'אפשר לעשות צילום מסך ולהדביק ישירות (Ctrl+V) לחלון ההגשה או כתיבה למורה בלי לשמור קובץ.',
+        'לחיצה על Alt יחד עם מספר האייקון (1–9 משמאל לימין) מפעילה אותו מיד.',
+        'לחיצה על Alt + R או הקלדת האות ר שלוש פעמים ברצף מרעננת מיד את הציונים וההודעות.',
+        'המקשים 1 עד 9 עוברים במהירות בין המקצועות, ו-Alt + חיצים עוברים בין לשוניות הסינון למעלה.'
+      ];
+
+      const mobileTips = [
+        'לחיצה ארוכה על שם המקצוע בתפריט פותחת ישירות את תיקיית המקצוע בדרייב.',
+        'לחיצה על אייקון החיצים מימין בשורת עבודה פותחת כפתורי טקסט מלאים שניתן לגלול ימינה ושמאלה באצבע.',
+        'לחיצה על סימן השאלה העדין בפינה הימנית התחתונה מציגה הסבר מותאם למסך הפעיל.',
+        'בחלון ההגשה או כתיבה למורה, לחיצה על אזור הצירוף מאפשרת לצלם מחברת ישירות מהמצלמה (עד 10 קבצים יחד).'
+      ];
+
+      const sharedTips = [
+        'בתוך חלון "הנחיות", לחיצה על הכפתור שליד מועד ההגשה מחליפה בין תאריך תורה, תאריך עברי ותאריך לועזי.',
+        'תגית "חדש!" הצהובה שליד הודעות המורה נשארת בולטת עד שתיכנס ותקרא את ההודעות החדשות, ורק אז הופכת לאפורה.',
+        'אחרי שהגשת עבודה, השורה הופכת לאפורה ("ממתין לציון"), וברגע שהמורה יבדוק ויתן ציון היא תהפוך לירוקה.',
+        'בלחיצה על כפתור "הגשה" שוב לאחר שכבר הגשת, תוכל להוסיף קבצים נוספים (הגשה 2, הגשה 3 וכו\') בלי למחוק את הקודמים.',
+        'בכל חלון משנה שנפתח (הגשה, הנחיות, הערות או הודעות המורה), לחיצה על הרקע הכהה שמסביב סוגרת אותו בלי שמירה ומחזירה אותך לרשימה.'
+      ];
+
+      // 3. רשימת "הידעת?" המלאה והמאושרת
+      const didYouKnowFacts = [
+        'האתר פועל ללא שרת מסורתי קבוע — כל פעולה מתורגמת בזמן אמת מול Google Sheets ו-Google Drive.',
+        'האתר עצמו משמש רק כחלון תצוגה חכם — שום ציון, סיסמה או קובץ של תלמיד אינם נשמרים באתר עצמו, אלא אך ורק בתשתית הענן המאובטחת של Google.',
+        'תלמיד לא יכול לשנות ציונים, למחוק הגשות קודמות או לערוך הנחיות מתוך האתר — כל שינוי רגיש חסום ברמת השרת.',
+        'גם אם מישהו ינסה לשנות משהו בתצוגה בדפדפן, השרת מאמת בכל פעולה מחדש את הזהות וההרשאות ישירות מול Google Sheets.',
+        'הסיסמה הראשונית מוגרלת ממאגר של כ-140 מושגים מעולם התנ"ך, המשנה, הש"ס והפוסקים — כך שכל סיסמה היא צירוף של 4 מילים קלות לזכירה וקשות לפיצוח.',
+        'שורת הכתובת בדפדפן נשארת נקייה תמיד — מזהה ההתחברות מנוהל בזיכרון זמני מוצפן ולא נחשף לעולם ב-URL.',
+        'מסך הכניסה נשמר מראש בזיכרון הדפדפן כדי שהתנתקות תהיה מיידית לחלוטין ללא המתנה לטעינת דף מחדש.',
+        '5 ניסיונות כניסה שגויים נועלים את החשבון אוטומטית ל-15 דקות כדי למנוע ניחוש סיסמאות.',
+        'האזור האישי מתנתק אוטומטית לאחר 15 דקות של חוסר פעילות (30 דקות למורה) לשמירה על פרטיות במחשבים משותפים.',
+        'העלאת קבצים מתבצעת ב"צינור ישיר" מהדפדפן ישירות ל-Google Drive, מה שמאפשר לשלוח גם קבצים כבדים במיוחד.',
+        'לכל עבודה שתגיש נפתחת אוטומטית תיקייה על שמך בדרייב, וכל קובץ מקבל מספר סידורי (הגשה 1, הגשה 2...) בלי לדרוס הגשות קודמות.',
+        'ציוני בית מדרש מחושבים אוטומטית: כל יום נוכחות מלא שווה 25 נקודות בונוס שמתווספות לעבודות "תורה ומדע" עד להשלמה ל-100, והיתרה נשמרת כ"עודף בית מדרש".',
+        'בשינוי שם של תלמיד או כיתה, השם הקודם נשמר בפתקית נסתרת לזיהוי אוטומטי בייבוא עתידי.',
+        'לכל מורה נוצר אוטומטית גיליון אישי שמסתנכרן דו-כיוונית מול הגיליון הראשי.',
+        'בלשונית "חדשות ועדכונים" מודגשים רק פריטים שהתעדכנו ב-7 הימים האחרונים לפי חותמות זמן נסתרות.',
+        'תגית "חדש!" הצהובה שליד הודעות המורה מודדת את אורך הטקסט וזמן השהייה לפני שהיא הופכת לאפורה.',
+        'סימנים כמו =, + או - בתחילת הודעה מנוטרלים אוטומטית כדי למנוע הרצת נוסחאות לא רצויות בגיליון.',
+        'ברגע שמורה או מנהל מוסרים מרשימת הצוות, המערכת מסירה מהם אוטומטית את כל הרשאות הגישה לתיקיות ולקבצים בדרייב.',
+        'תוכן שמורה כותב בהודעות עובר סינון אוטומטי כדי למנוע הזרקת קוד או תגיות מסוכנות.',
+        'המערכת מגבילה אוטומטית כל משתמש לעד 5–6 פעולות שליחה או העלאה בדקה כדי למנוע הצפה או שימוש לרעה.'
+      ];
+
+      const platformTips = (isMobile ? mobileTips : desktopTips).concat(sharedTips);
+      const showFact = Math.random() < 0.5;
+      const chosenText = showFact
+        ? didYouKnowFacts[Math.floor(Math.random() * didYouKnowFacts.length)]
+        : platformTips[Math.floor(Math.random() * platformTips.length)];
+
+      box.innerHTML =
+        '<div class="splash-tip-box' + (showFact ? ' is-fact' : '') + '">' +
+          '<div class="splash-tip-badge">' + (showFact ? '🤔 הידעת?' : '💡 טיפ שימושי') + '</div><br>' +
+          chosenText +
+        '</div>';
+    })();
+
     let deferredPrompt;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      document.getElementById('installBanner').style.display = 'flex';
+      const directBtn = document.getElementById('directInstallBtn');
+      if (directBtn) {
+        directBtn.style.display = 'block';
+        directBtn.onclick = triggerPwaInstall;
+      } else {
+        document.getElementById('installBanner').style.display = 'flex';
+      }
     });
 
-    document.getElementById('installBtn').addEventListener('click', async () => {
+    async function triggerPwaInstall() {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       await deferredPrompt.userChoice;
       deferredPrompt = null;
+      const directBtn = document.getElementById('directInstallBtn');
+      if (directBtn) directBtn.style.display = 'none';
       document.getElementById('installBanner').style.display = 'none';
-    });
+    }
+
+    document.getElementById('installBtn').addEventListener('click', triggerPwaInstall);
   </script>
 </body>
 </html>
