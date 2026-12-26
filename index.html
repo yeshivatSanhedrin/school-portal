@@ -342,9 +342,10 @@
       }
     });
 
-    // העברת הקלדה ראשונה מהמעטפת החיצונית אל הפורטל הפנימי
+    // העברת הקלדה ראשונה מהמעטפת החיצונית אל הפורטל הפנימי + העלמת באנר ההתקנה מיד
     document.addEventListener('keydown', function(e) {
       if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        hideInstallBannerImmediately();
         const frame = document.getElementById('portalFrame');
         if (frame) {
           try { frame.focus(); } catch (err) {}
